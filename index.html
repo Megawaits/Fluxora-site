@@ -66,7 +66,7 @@ nav{display:flex;align-items:center;gap:30px;height:72px}
 nav .l{font-size:15px;text-decoration:none;color:var(--dim);padding:12px 0}nav .l:hover{color:var(--ink)}
 nav .btn{min-height:44px;padding:0 18px;font-size:15px}
 @media(max-width:900px){nav .l{display:none}}
-#stage{position:fixed;inset:0;width:100%;height:100lvh;z-index:0;opacity:0;transition:opacity 1.2s}
+#stage{position:fixed;inset:0;width:100%;height:100lvh;z-index:0;opacity:0;transition:opacity .7s}
 #stage.on{opacity:1}
 #poster{position:fixed;z-index:0;right:10vw;top:20vh;height:56vh;transition:opacity .8s}
 #stage.on~#poster{opacity:0}
@@ -480,11 +480,11 @@ function frame(p, t) {
   slices.forEach(o => o.position.y = o.userData.y + o.userData.gap * st.bite * .62);
   burger.rotation.set(.24, t * .22, 0); burger.position.y = -.12 + sin(t * .9) * .045;
   flow.material.uniforms.t.value = t + 60; flow.material.uniforms.k.value = st.flow; flow.material.uniforms.r.value = ratio; flow.material.uniforms.side.value = tall ? 0 : st.side;
-  site.visible = st.site > .01; site.scale.setScalar(max(.01, st.site));
+  site.visible = siteReady && st.site > .01; site.scale.setScalar(max(.01, st.site));
   composer.render();
 }
 size();
-let last = 0, clock = 0, slow = 0, seen = 0, live = true;
+let siteReady = false, last = 0, clock = 0, slow = 0, seen = 0, live = true;
 function tick(ms) {
   const dt = min(.05, (ms - last) / 1000 || 0), raw = ms - last; last = ms;
   size();
@@ -492,13 +492,14 @@ function tick(ms) {
   now = calm ? want : now + (want - now) * (1 - Math.exp(-dt * 5));
   mouse.a += (mouse.x - mouse.a) * .05; mouse.b += (mouse.y - mouse.b) * .05;
   frame(now, clock);
-  if (++seen === 2) canvas.classList.add('on');
+  if (++seen === 2) { canvas.classList.add('on'); prep(site, 8000).then(() => siteReady = true); }
   // aparelho lento: primeiro baixa a resolução, depois desliga o brilho
   if (seen > 20 && raw < 400) { slow = slow * .95 + raw * .05; if (slow > 30 && seen > 90) { seen = 21; slow = 16; if (ratio > 1) { ratio = max(1, ratio - .35); renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio); vw = 0; } else bloom.enabled = false; } }
 }
 // para de desenhar quando a cena sai da tela
-site.visible = true; frame(.4, 0);
-if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 3000))]);
+// prepara os materiais sem travar a página: primeiro o F, depois o site de demonstração
+const prep = (o, ms) => { renderer.setRenderTarget(composer.renderTarget1); const c = renderer.compileAsync(o, camera, scene); renderer.setRenderTarget(null); return Promise.race([c, new Promise(r => setTimeout(r, ms))]); };
+tl.progress(0); scene.remove(site); await prep(scene, 4000); scene.add(site); site.visible = false;
 const watch = new IntersectionObserver(([e]) => { live = e.isIntersecting; last = performance.now(); renderer.setAnimationLoop(live ? tick : null); });
 watch.observe(film);
 </script>
