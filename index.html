@@ -229,15 +229,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 30px;justify-content:space-betw
 @media(max-width:800px){#orcamento .wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="s" id="orcamento"><div class="wrap">
-  <div><h2>Vamos criar a cena do seu negócio</h2><p class="lead">Conte o que você precisa. A resposta chega em até 1 dia útil, sem compromisso.</p>
+  <div><h2>Vamos criar a cena do seu negócio</h2><p class="lead">Preencha e o WhatsApp abre com a mensagem pronta. A resposta chega em até 1 dia útil, sem compromisso.</p>
     <a class="btn" id="wa" hidden target="_blank" rel="noopener">WhatsApp (61) 99830-8658</a></div>
-  <form id="lead" action="https://formspree.io/f/xnpawzpy" method="POST">
+  <form id="lead" action="https://wa.me/5561998308658">
     <label>Seu nome<input id="f-nome" name="nome" autocomplete="name" required></label>
-    <label>WhatsApp<input id="f-whats" name="whatsapp" type="tel" autocomplete="tel" placeholder="(61) 90000-0000" required></label>
     <label>O que você precisa<select id="f-serv" name="servico"><option>Site cinematográfico em 3D</option><option>Site profissional</option><option>Gestão de tráfego pago</option><option>Site e tráfego pago</option></select></label>
     <label>Qual é o seu negócio<input id="f-neg" name="negocio" placeholder="Ex.: hamburgueria em Sobradinho"></label>
-    <input type="hidden" name="_subject" value="Novo lead - Fluxora (site 3D)">
-    <button class="btn" type="submit">Pedir orçamento</button>
+    <button class="btn" type="submit">Enviar pelo WhatsApp</button>
     <p id="msg" role="status"></p>
   </form>
 </div></section>
@@ -250,16 +248,17 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 30px;justify-content:space-betw
   const wa = document.getElementById('wa');
   if (WHATSAPP) { wa.href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Olá! Quero um orçamento de site.'); wa.hidden = false; }
 
-  const f = document.getElementById('lead'), msg = document.getElementById('msg'), b = f.querySelector('button');
-  f.addEventListener('submit', async e => {
-    e.preventDefault(); b.disabled = true; msg.textContent = 'Enviando…';
-    try {
-      const r = await fetch(f.action, { method: 'POST', body: new FormData(f), headers: { Accept: 'application/json' } });
-      if (!r.ok) throw 0;
-      f.reset(); msg.textContent = 'Pedido recebido. A resposta chega em até 1 dia útil.';
-      if (typeof fbq === 'function') fbq('track', 'Lead');
-    } catch { msg.textContent = 'O pedido não foi enviado. Tente de novo ou chame no WhatsApp: (61) 99830-8658.'; }
-    b.disabled = false;
+  // Pedido de orçamento: monta a mensagem e abre o WhatsApp
+  const f = document.getElementById('lead'), msg = document.getElementById('msg');
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const v = n => f.elements[n].value.trim();
+    const texto = ['Olá! Vim pelo site da Fluxora e quero um orçamento.', '', 'Nome: ' + v('nome'), 'Preciso de: ' + v('servico'), v('negocio') && 'Meu negócio: ' + v('negocio')].filter((l, i) => l || i === 1).join('\n');
+    const a = document.createElement('a');
+    a.href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(texto); a.target = '_blank'; a.rel = 'noopener';
+    document.body.append(a); a.click(); a.remove();
+    if (typeof fbq === 'function') fbq('track', 'Lead');
+    msg.textContent = 'Agora é só tocar em enviar no WhatsApp. Se ele não abriu, chame no (61) 99830-8658.';
   });
   const head = document.getElementById('top'), film = document.getElementById('film');
   const solid = () => { head.classList.toggle('solid', scrollY > film.offsetHeight - 80); head.classList.toggle('hero', scrollY < innerHeight * .5); };
